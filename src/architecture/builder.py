@@ -112,8 +112,10 @@ def build_custom_model(
     # --- 3. Head: Global average pooling + classification layer ---
     layers.append(nn.AdaptiveAvgPool2d(1))
     layers.append(nn.Flatten())
+    
     if config.dropout_rate > 0:
         layers.append(nn.Dropout(config.dropout_rate))
+        
     layers.append(nn.Linear(in_ch, num_classes))
 
     model = nn.Sequential(*layers)
