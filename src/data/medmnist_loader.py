@@ -10,7 +10,9 @@ from __future__ import annotations
 from typing import Any
 
 import medmnist
-from torch.utils.data import DataLoader
+import numpy as np
+from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader, Subset
 
 from .registry import DATASET_REGISTRY, DatasetSpec
 from .transforms import get_train_transforms, get_val_transforms
@@ -32,6 +34,7 @@ def get_loaders(
     image_size: int = 224,
     augment: bool = True,
     include_test: bool = False,
+    optuna_train_fraction: float = 0.0,
 ) -> dict[str, Any]:
     """Create DataLoaders for a registered MedMNIST dataset.
 
@@ -46,12 +49,17 @@ def get_loaders(
     augment : bool
         Whether to apply data augmentation on the training split.
     include_test : bool
-        If ``True``, also return a loader for the test split.
+        If ``True``, also return a loader for the full test split.
+    optuna_train_fraction : float
+        If > 0, create a stratified subset of the training split with this
+        fraction of samples and return it as ``"optuna_train"``.  Optuna
+        trials will train on this smaller subset instead of the full training
+        set, keeping the remaining 80% for final training.
 
     Returns
     -------
     dict
-        Keys: ``"train"``, ``"val"``, (optionally ``"test"``),
+        Keys: ``"train"``, ``"val"``, (optionally ``"test"``), 
         ``"spec"`` (the :class:`DatasetSpec` for this dataset).
 
     Example
@@ -89,5 +97,20 @@ def get_loaders(
     if include_test:
         test_ds = ds_cls(split="test", download=True, size=image_size, transform=val_tf)
         result["test"] = DataLoader(test_ds, shuffle=False, batch_size=batch_size*2)
+
+    if optuna_train_fraction > 0:
+        labels = np.array([int(train_ds[i][1].squeeze()) for i in range(len(train_ds))])
+        indices = np.arange(len(train_ds))
+        optuna_indices, _ = train_test_split(
+            indices,
+            train_size=optuna_train_fraction,
+            stratify=labels,
+            random_state=42,
+        )
+        print(f"Optuna train subset size: {len(optuna_indices)}")
+        optuna_subset = Subset(train_ds, optuna_indices)
+        result["train"] = DataLoader(
+            optuna_subset, shuffle=True, drop_last=True, batch_size=batch_size
+        )
 
     return result
