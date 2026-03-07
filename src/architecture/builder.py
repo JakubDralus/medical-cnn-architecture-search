@@ -23,11 +23,10 @@ def build_custom_model(
 
     The architecture consists of:
     1. **Stem**: Large-kernel conv (7×7, stride=2) + BN + ReLU + MaxPool
-       (reduces 224×224 → 56×56)
     2. **Stages**: Sequence of repetitions of the selected block type,
        with downsampling (stride=2) at the first block of each stage.
        Channel growth: ``channels[i] = min(base * growth^i, max_channels)``
-    3. **Head**: AdaptiveAvgPool2d + Flatten + Dropout + Linear
+    3. **Head**: Pool2d + Flatten + Dropout + Linear
 
     Parameters
     ----------

@@ -2,7 +2,6 @@
 
 from .blocks import (
     BLOCK_REGISTRY,
-    BaseBlock,
     CBAMBlock,
     ChannelAttention,
     PlainBlock,
@@ -17,7 +16,6 @@ from .reference import REFERENCE_MODELS, build_reference_model
 
 __all__ = [
     "ArchitectureConfig",
-    "BaseBlock",
     "PlainBlock",
     "ResidualBlock",
     "SEBlock",

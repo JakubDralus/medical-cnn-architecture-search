@@ -11,23 +11,6 @@ import torch.nn as nn
 
 
 # ---------------------------------------------------------------------------
-# Base Block Interface
-# ---------------------------------------------------------------------------
-
-
-class BaseBlock(nn.Module):
-    """Abstract base for all block types (for documentation purposes).
-
-    All blocks should implement::
-
-        __init__(self, in_channels, out_channels, kernel_size, stride=1)
-        forward(self, x) -> Tensor
-    """
-
-    pass
-
-
-# ---------------------------------------------------------------------------
 # PlainBlock: Two convolutions with batch norm and ReLU
 # ---------------------------------------------------------------------------
 
@@ -48,6 +31,11 @@ class PlainBlock(nn.Module):
         Convolution kernel size (odd, e.g., 3 or 5).
     stride : int, optional
         Stride for the first convolution (default: 1).
+    final_relu : bool, optional
+        If True (default), apply a final ReLU after the second BatchNorm.
+        Set to False when this block is used as the main branch of a
+        residual/attention block so the final activation is applied after
+        the residual addition (preferred for SE/CBAM designs).
     """
 
     def __init__(
@@ -56,9 +44,11 @@ class PlainBlock(nn.Module):
         out_channels: int,
         kernel_size: int,
         stride: int = 1,
+        final_relu: bool = True,
     ):
         super().__init__()
         padding = (kernel_size - 1) // 2
+        self.final_relu = final_relu
 
         self.conv1 = nn.Conv2d(
             in_channels,
@@ -88,7 +78,8 @@ class PlainBlock(nn.Module):
 
         out = self.conv2(out)
         out = self.bn2(out)
-        out = self.relu(out)
+        if self.final_relu:
+            out = self.relu(out)
 
         return out
 
@@ -105,10 +96,11 @@ class ResidualBlock(nn.Module):
     on the skip path to match dimensions.
 
     Structure:
-        x ──→ 1×1 conv (if needed) ──→ +
-        │                              ↑
-        └─→ PlainBlock (ConvBNReLU²) ──┘
-
+    ```
+        x ─→ PlainBlock (ConvBNReLU²) ──→ +
+        │                                 ↑
+        └─→ 1×1 conv (if needed) ─────────┘
+    ```
     Parameters
     ----------
     in_channels : int
@@ -130,7 +122,7 @@ class ResidualBlock(nn.Module):
     ):
         super().__init__()
 
-        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride)
+        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride, final_relu=False)
 
         # Skip connection: if channels or stride differ, use 1×1 conv
         self.isSkip = in_channels != out_channels or stride > 1
@@ -157,6 +149,7 @@ class ResidualBlock(nn.Module):
 
 class SqueezeExcitation(nn.Module):
     """Squeeze-and-Excitation (SE) attention module.
+    https://arxiv.org/abs/1709.01507
 
     Learns channel-wise recalibration weights.
 
@@ -184,8 +177,9 @@ class SqueezeExcitation(nn.Module):
         return x * scale
 
 
-class SEBlock(nn.Module):
-    """Residual block with Squeeze-and-Excitation attention.
+class ResSEBlock(nn.Module):
+    """Residual block with Squeeze-and-Excitation attention. "SEResNet module"
+    https://arxiv.org/abs/1709.01507
 
     SE attention is applied to the main branch BEFORE the skip connection
     is added, following the original SE-Net paper design.
@@ -214,7 +208,7 @@ class SEBlock(nn.Module):
     ):
         super().__init__()
 
-        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride)
+        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride, final_relu=False)
         self.se = SqueezeExcitation(out_channels, reduction)
 
         # Skip connection: 1×1 conv if dimensions or stride differ
@@ -246,6 +240,7 @@ class SEBlock(nn.Module):
 
 class ChannelAttention(nn.Module):
     """Channel attention module (from CBAM paper).
+    https://arxiv.org/abs/1807.06521
 
     Parameters
     ----------
@@ -258,21 +253,25 @@ class ChannelAttention(nn.Module):
     def __init__(self, channels: int, reduction: int = 16):
         super().__init__()
         reduced = max(1, channels // reduction)
-        self.fc = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Conv2d(channels, reduced, 1),
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.max_pool = nn.AdaptiveMaxPool2d(1)
+        # Shared MLP (weights are shared between avg and max paths)
+        self.mlp = nn.Sequential(
+            nn.Conv2d(channels, reduced, 1, bias=False),
             nn.ReLU(inplace=True),
-            nn.Conv2d(reduced, channels, 1),
+            nn.Conv2d(reduced, channels, 1, bias=False),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        avg = self.fc(x)
-        scale = torch.sigmoid(avg)
+        avg_out = self.mlp(self.avg_pool(x))
+        max_out = self.mlp(self.max_pool(x))
+        scale = torch.sigmoid(avg_out + max_out)
         return x * scale
 
 
 class SpatialAttention(nn.Module):
     """Spatial attention module (from CBAM paper).
+    https://arxiv.org/abs/1807.06521
 
     Parameters
     ----------
@@ -301,19 +300,19 @@ class SpatialAttention(nn.Module):
         return x * scale
 
 
-class CBAMBlock(nn.Module):
+class ResCBAMBlock(nn.Module):
     """Residual block with Convolutional Block Attention Module (CBAM).
+    https://arxiv.org/abs/1807.06521
 
     CBAM attention (Channel + Spatial) is applied to the main branch
-    BEFORE the skip connection is added, following the original paper design.
+    BEFORE the skip connection is added, following the original ResBlock + CBAM design.
 
     Structure:
+    ```
         x ──→ PlainBlock → Channel Attention → Spatial Attention ──→ +
-        │                                                             ↑
+        │                                                           ↑
         └─────────────── 1×1 conv (if needed) ──────────────────────┘
-        ↓
-        ReLU
-
+    ```
     Parameters
     ----------
     in_channels : int
@@ -321,7 +320,7 @@ class CBAMBlock(nn.Module):
     out_channels : int
         Number of output channels.
     kernel_size : int
-        Convolution kernel size (odd, e.g., 3 or 5).
+        Convolution kernel size
     stride : int, optional
         Stride for the first convolution (default: 1).
     reduction : int, optional
@@ -341,7 +340,7 @@ class CBAMBlock(nn.Module):
     ):
         super().__init__()
 
-        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride)
+        self.main = PlainBlock(in_channels, out_channels, kernel_size, stride, final_relu=False)
         self.channel_attn = ChannelAttention(out_channels, reduction)
         self.spatial_attn = SpatialAttention(spatial_kernel)
 
@@ -375,6 +374,6 @@ class CBAMBlock(nn.Module):
 BLOCK_REGISTRY: dict[str, type] = {
     "plain": PlainBlock,
     "residual": ResidualBlock,
-    "se": SEBlock,
-    "cbam": CBAMBlock,
+    "se": ResSEBlock,
+    "cbam": ResCBAMBlock,
 }
