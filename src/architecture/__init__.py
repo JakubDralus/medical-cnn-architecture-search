@@ -2,11 +2,11 @@
 
 from .blocks import (
     BLOCK_REGISTRY,
-    CBAMBlock,
+    ResCBAMBlock,
     ChannelAttention,
     PlainBlock,
     ResidualBlock,
-    SEBlock,
+    ResSEBlock,
     SpatialAttention,
     SqueezeExcitation,
 )
@@ -18,9 +18,9 @@ __all__ = [
     "ArchitectureConfig",
     "PlainBlock",
     "ResidualBlock",
-    "SEBlock",
+    "ResSEBlock",
     "SqueezeExcitation",
-    "CBAMBlock",
+    "ResCBAMBlock",
     "ChannelAttention",
     "SpatialAttention",
     "BLOCK_REGISTRY",
