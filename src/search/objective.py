@@ -11,10 +11,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 from sklearn.metrics import roc_auc_score
+from tqdm.auto import tqdm
 
 from ..architecture.builder import build_custom_model
 from ..data.registry import DATASET_REGISTRY
-from .sampler import sample_architecture
+from ..architecture.config import ArchitectureConfig
 
 
 def _set_seed(seed: int) -> None:
@@ -76,6 +77,25 @@ def _count_parameters(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
 
 
+def sample_architecture(trial: optuna.Trial) -> ArchitectureConfig:
+    """Sample an architecture configuration from the Optuna search space."""
+    
+    num_blocks = trial.suggest_int("num_blocks", 3, 6)
+    base_channels = trial.suggest_categorical("base_channels", [32, 48, 64, 80, 128])
+    channel_growth = trial.suggest_categorical("channel_growth", [1.0, 1.5, 2.0, 2.5])
+    # kernel_size = trial.suggest_categorical("kernel_size", [3, 5])
+    block_type = trial.suggest_categorical("block_type", ["plain", "residual", "se", "cbam"])
+    dropout_rate = trial.suggest_categorical("dropout_rate", [0.0, 0.1, 0.2, 0.3])
+
+    return ArchitectureConfig(
+        num_blocks=num_blocks,
+        base_channels=base_channels,
+        channel_growth=channel_growth,
+        block_type=block_type,
+        dropout_rate=dropout_rate,
+    )
+
+
 class OptunaObjective:
     """Callable Optuna objective that evaluates a sampled CNN architecture.
 
@@ -83,9 +103,9 @@ class OptunaObjective:
     ----------
     datasets : list[str]
         Dataset names (keys in DATASET_REGISTRY) to evaluate on.
-    loaders : dict
+    loaders : dict[str, Any]
         Pre-built DataLoaders: ``{ds_name: {"train": ..., "val": ..., "spec": ...}}``.
-    training_config : dict
+    training_config : dict[str, Any]
         Training hyperparameters (learning_rate, search_epochs, etc.).
     device : torch.device
         Device to train on.
@@ -103,11 +123,11 @@ class OptunaObjective:
         self.training_config = training_config
         self.device = device
 
-    def __call__(self, trial) -> float:
+    def __call__(self, trial: optuna.Trial) -> float:
         t_start = time.time()
 
         # 1. Sample architecture
-        config = sample_architecture(trial)
+        config: ArchitectureConfig = sample_architecture(trial)
 
         # 2. Per-trial seed
         base_seed = self.training_config.get("base_seed", 42)
@@ -119,7 +139,9 @@ class OptunaObjective:
 
         auc_scores = []
 
-        for ds_idx, ds_name in enumerate(self.datasets):
+        ds_bar = tqdm(enumerate(self.datasets), total=len(self.datasets), 
+                      desc=f"Trial {trial.number}", unit="ds", leave=False)
+        for ds_idx, ds_name in ds_bar:
             spec = DATASET_REGISTRY[ds_name]
             train_loader = self.loaders[ds_name]["train"]
             val_loader = self.loaders[ds_name]["val"]
@@ -150,7 +172,9 @@ class OptunaObjective:
             )
 
             # 5. Train loop
-            for epoch in range(search_epochs):
+            epoch_auc = 0.5
+            epoch_bar = tqdm(range(search_epochs), desc=f"{ds_name} epochs", unit="ep", leave=False)
+            for epoch in epoch_bar:
                 model.train()
                 for images, labels in train_loader:
                     images = images.to(self.device)
@@ -164,21 +188,28 @@ class OptunaObjective:
 
                 scheduler.step()
 
-            # 6. Evaluate
-            auc = _compute_macro_auc(model, val_loader, spec.task_type, self.device)
+                # Prune inside epoch: evaluate and report after each epoch
+                epoch_auc = _compute_macro_auc(model, val_loader, spec.task_type, self.device)
+                global_step = ds_idx * search_epochs + epoch
+                trial.report(epoch_auc, step=global_step)
+                epoch_bar.set_postfix(epoch=epoch + 1, auc=f"{epoch_auc:.4f}")
+                
+                if epoch > 0 and trial.should_prune():
+                    del model
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    
+                    trial.set_user_attr(f"auc_{ds_name}", epoch_auc)
+                    trial.set_user_attr("duration_sec", round(time.time() - t_start, 1))
+                    raise optuna.TrialPruned()
+
+            # 6. Use final epoch AUC (already computed above)
+            auc = epoch_auc
             auc_scores.append(auc)
+            ds_bar.set_postfix(auc=f"{auc:.4f}")
 
             # Store per-dataset AUC
             trial.set_user_attr(f"auc_{ds_name}", auc)
-
-            # Report intermediate value for pruning
-            trial.report(np.mean(auc_scores), step=ds_idx)
-            if trial.should_prune():
-                # Clean up before raising
-                del model
-                if torch.cuda.is_available():
-                    torch.cuda.empty_cache()
-                raise optuna.TrialPruned()
 
             # Clean up GPU memory
             del model

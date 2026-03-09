@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import csv
-import json
 from pathlib import Path
 from typing import Any
 
 import optuna
-from optuna.pruners import MedianPruner
+from optuna.pruners import HyperbandPruner, MedianPruner
 from optuna.samplers import TPESampler
 
 from ..architecture.config import ArchitectureConfig
@@ -49,17 +48,20 @@ def run_search(
         The completed study object.
     """
     storage_url = f"sqlite:///{storage_path}"
-    base_seed = training_config.get("base_seed", 42)
     pruner_startup = training_config.get("pruner_startup_trials")
 
     study = optuna.create_study(
         study_name=study_name,
         storage=storage_url,
         direction="maximize",
-        sampler=TPESampler(seed=base_seed),
+        sampler=TPESampler(
+            seed=42,
+            n_startup_trials=5, 
+            multivariate=True,
+        ),
         pruner=MedianPruner(
             n_startup_trials=pruner_startup,
-            n_warmup_steps=2,
+            n_warmup_steps=1,
         ),
         load_if_exists=True,
     )

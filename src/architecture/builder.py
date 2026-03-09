@@ -98,7 +98,7 @@ def build_custom_model(
             BlockClass(
                 in_ch,
                 out_ch,
-                kernel_size=config.kernel_size,
+                kernel_size=3,
                 stride=stride,
             )
         )

@@ -58,7 +58,7 @@ class ArchitectureConfig:
     num_blocks: int
     base_channels: int
     channel_growth: float
-    kernel_size: int
+    # kernel_size: int
     block_type: str
     dropout_rate: float
 
