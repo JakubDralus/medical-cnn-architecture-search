@@ -79,18 +79,25 @@ def _count_parameters(model: nn.Module) -> int:
 
 def sample_architecture(trial: optuna.Trial) -> ArchitectureConfig:
     """Sample an architecture configuration from the Optuna search space."""
-    
-    num_blocks = trial.suggest_int("num_blocks", 3, 6)
-    base_channels = trial.suggest_categorical("base_channels", [32, 48, 64, 80, 128])
-    channel_growth = trial.suggest_categorical("channel_growth", [1.0, 1.5, 2.0, 2.5])
-    # kernel_size = trial.suggest_categorical("kernel_size", [3, 5])
+
+    # number of blocks per stage (4 stages, each with 1-3 blocks, except first and last which have 1
+    stage_blocks = (
+        trial.suggest_int("blocks_s0", 1, 2),
+        trial.suggest_int("blocks_s1", 1, 3),
+        trial.suggest_int("blocks_s2", 1, 3),
+        # trial.suggest_int("blocks_s3", 1, 2),
+    )
+    base_channels = trial.suggest_categorical("base_channels", [32, 48, 64])
+    channel_growth = trial.suggest_categorical("channel_growth", [1.0, 1.5, 2.0])
+    kernel_size = trial.suggest_categorical("kernel_size", [3, 5])
     block_type = trial.suggest_categorical("block_type", ["plain", "residual", "se", "cbam"])
-    dropout_rate = trial.suggest_categorical("dropout_rate", [0.0, 0.1, 0.2, 0.3])
+    dropout_rate = trial.suggest_categorical("dropout_rate", [0.0, 0.1, 0.2])
 
     return ArchitectureConfig(
-        num_blocks=num_blocks,
+        stage_blocks=stage_blocks,
         base_channels=base_channels,
         channel_growth=channel_growth,
+        kernel_size=kernel_size,
         block_type=block_type,
         dropout_rate=dropout_rate,
     )
@@ -194,7 +201,7 @@ class OptunaObjective:
                 trial.report(epoch_auc, step=global_step)
                 epoch_bar.set_postfix(epoch=epoch + 1, auc=f"{epoch_auc:.4f}")
                 
-                if epoch > 0 and trial.should_prune():
+                if trial.should_prune():
                     del model
                     if torch.cuda.is_available():
                         torch.cuda.empty_cache()

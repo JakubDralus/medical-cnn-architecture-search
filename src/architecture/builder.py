@@ -50,7 +50,7 @@ def build_custom_model(
     -------
     >>> from .config import ArchitectureConfig
     >>> cfg = ArchitectureConfig(
-    ...     num_blocks=4,
+    ...     stage_blocks=(1, 2, 2, 1),
     ...     base_channels=32,
     ...     channel_growth=2.0,
     ...     kernel_size=3,
@@ -85,27 +85,23 @@ def build_custom_model(
     layers.append(nn.ReLU(inplace=True))
     layers.append(nn.MaxPool2d(kernel_size=3, stride=2, padding=1))
 
-    # --- 2. Stages (repeated blocks) ---
+    # --- 2. Stages ---
     in_ch = config.base_channels
-    for stage_idx in range(config.num_blocks):
+    for stage_idx, n_blocks in enumerate(config.stage_blocks):
         # Compute output channels for this stage
         out_ch = int(config.base_channels * (config.channel_growth ** stage_idx))
         out_ch = min(out_ch, max_channels)  # Cap to prevent explosion
 
-        # Stride=2 only for the first block of this stage (for downsampling)
-        stride = 2
+        # First block: stride=2 for spatial downsampling
         layers.append(
-            BlockClass(
-                in_ch,
-                out_ch,
-                kernel_size=3,
-                stride=stride,
-            )
+            BlockClass(in_ch, out_ch, kernel_size=config.kernel_size, stride=2)
         )
+        # Remaining blocks in this stage: stride=1 (same spatial resolution)
+        for _ in range(n_blocks - 1):
+            layers.append(
+                BlockClass(out_ch, out_ch, kernel_size=config.kernel_size, stride=1)
+            )
 
-        # Remaining blocks in this stage (if any) have stride=1
-        # For simplicity, we use 1 block per stage. If multiple blocks per stage is desired,
-        # repeat them here with stride=1.
         in_ch = out_ch
 
     # --- 3. Head: Global average pooling + classification layer ---

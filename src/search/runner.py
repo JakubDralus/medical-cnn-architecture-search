@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import optuna
-from optuna.pruners import HyperbandPruner, MedianPruner
+from optuna.pruners import MedianPruner
 from optuna.samplers import TPESampler
 
 from ..architecture.config import ArchitectureConfig
@@ -48,7 +48,22 @@ def run_search(
         The completed study object.
     """
     storage_url = f"sqlite:///{storage_path}"
-    pruner_startup = training_config.get("pruner_startup_trials")
+
+    # Search-space-aware defaults for the new stage-wise architecture params.
+    # Keep these configurable from notebook/YAML via training_config.
+    n_datasets = max(1, len(datasets))
+
+    sampler_startup = training_config.get("sampler_startup_trials", 10)
+    sampler_ei_candidates = training_config.get("sampler_ei_candidates", 48)
+
+    pruner_startup = training_config.get("pruner_startup_trials", 10)
+    pruner_warmup_epochs = training_config.get("pruner_warmup_epochs", 2)
+    pruner_warmup_steps = max(1, int(pruner_warmup_epochs) * n_datasets)
+    pruner = MedianPruner(
+        n_startup_trials=pruner_startup,
+        n_warmup_steps=pruner_warmup_steps,
+        interval_steps=1,
+    )
 
     study = optuna.create_study(
         study_name=study_name,
@@ -56,20 +71,25 @@ def run_search(
         direction="maximize",
         sampler=TPESampler(
             seed=42,
-            n_startup_trials=5, 
+            n_startup_trials=sampler_startup,
+            n_ei_candidates=sampler_ei_candidates,
             multivariate=True,
         ),
-        pruner=MedianPruner(
-            n_startup_trials=pruner_startup,
-            n_warmup_steps=1,
-        ),
+        pruner=pruner,
         load_if_exists=True,
     )
 
     existing = len(study.trials)
     print(f"Study '{study_name}' created/loaded. Existing trials: {existing}")
-    print(f"Starting {n_trials} new trials "
-          f"({training_config.get('search_epochs')} epochs each)...")
+    print(f"Starting {n_trials} new trials")
+    print(
+        "Optuna settings: "
+        f"sampler_startup={sampler_startup}, "
+        f"sampler_ei_candidates={sampler_ei_candidates}, "
+        "pruner=median, "
+        f"pruner_startup={pruner_startup}, "
+        f"pruner_warmup_steps={pruner_warmup_steps}"
+    )
 
     objective = OptunaObjective(datasets, loaders, training_config, device)
     study.optimize(objective, n_trials=n_trials, show_progress_bar=True)
@@ -79,12 +99,8 @@ def run_search(
           f"mean_auc = {study.best_value:.4f}")
     print(f"Best params: {study.best_params}")
 
-    # --- Save best config ---
-    results_dir = Path(storage_path).parent
-    best_config = ArchitectureConfig(**study.best_params)
-    best_config.to_json(results_dir / "best_config.json")
-
     # --- Save trials log CSV ---
+    results_dir = Path(storage_path).parent
     _save_trials_csv(study, datasets, results_dir / "trials_log.csv")
 
     return study
@@ -98,7 +114,7 @@ def _save_trials_csv(
     """Write a human-readable CSV of all completed trials."""
     fieldnames = [
         "trial_id",
-        "num_blocks",
+        "stage_blocks",
         "base_channels",
         "channel_growth",
         "kernel_size",
@@ -116,9 +132,18 @@ def _save_trials_csv(
         for trial in study.trials:
             row = {"trial_id": trial.number, "status": trial.state.name}
 
-            # Params
+            # Assemble stage_blocks tuple from individual params
+            stage_blocks = (
+                trial.params.get("blocks_s0", ""),
+                trial.params.get("blocks_s1", ""),
+                trial.params.get("blocks_s2", ""),
+                # trial.params.get("blocks_s3", ""),
+            )
+            row["stage_blocks"] = str(stage_blocks)
+
+            # Other params
             for p in [
-                "num_blocks", "base_channels", "channel_growth",
+                "base_channels", "channel_growth",
                 "kernel_size", "block_type", "dropout_rate",
             ]:
                 row[p] = trial.params.get(p, "")
