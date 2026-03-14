@@ -80,7 +80,7 @@ def _count_parameters(model: nn.Module) -> int:
 def sample_architecture(trial: optuna.Trial) -> ArchitectureConfig:
     """Sample an architecture configuration from the Optuna search space."""
 
-    # number of blocks per stage (4 stages, each with 1-3 blocks, except first and last which have 1
+    # number of blocks per stage
     stage_blocks = (
         trial.suggest_int("blocks_s0", 1, 2),
         trial.suggest_int("blocks_s1", 1, 3),

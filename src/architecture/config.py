@@ -67,3 +67,21 @@ class ArchitectureConfig:
         path = Path(path)
         with open(path, "w") as f:
             json.dump(self.to_dict(), f, indent=2)
+
+    @classmethod
+    def from_json(cls, path: str | Path) -> ArchitectureConfig:
+        """Load config from a JSON file."""
+        path = Path(path)
+        with open(path, "r") as f:
+            data = json.load(f)
+        
+        # Extract stage_blocks from individual keys like "blocks_s0", "blocks_s1", ...
+        stage_blocks = ()
+        for i in range(100):
+            n_blocks = data.pop(f"blocks_s{i}", 0) 
+            if n_blocks == 0:
+                break  # Stop if no more stage blocks are found
+            else:
+                stage_blocks = stage_blocks + (n_blocks,)
+
+        return cls(stage_blocks=stage_blocks, **data)
