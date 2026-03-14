@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import csv
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,8 +10,64 @@ import optuna
 from optuna.pruners import MedianPruner
 from optuna.samplers import TPESampler
 
-from ..architecture.config import ArchitectureConfig
+from .metadata import (
+    build_study_metadata,
+    collect_dataset_metadata,
+    resolve_study_dir,
+    write_study_metadata,
+)
 from .objective import OptunaObjective
+from .reporting import (
+    build_trial_rows,
+    export_best_trial,
+    save_legacy_trials_csv,
+    save_trials_summary_csv,
+)
+
+
+def _save_artifacts_and_finalize_metadata(
+    *,
+    study: optuna.Study,
+    datasets: list[str],
+    results_root: Path,
+    study_dir: Path,
+    study_name: str,
+    run_id: str,
+    metadata_path: Path,
+    metadata: dict[str, Any],
+) -> None:
+    """Persist run artifacts and finalize study metadata."""
+    # --- Save legacy and canonical trial artifacts ---
+    trial_rows = build_trial_rows(study, datasets)
+
+    # Keep legacy output path for notebook compatibility during migration.
+    save_legacy_trials_csv(study, datasets, results_root / "trials_log.csv")
+    save_legacy_trials_csv(study, datasets, study_dir / "trials_log.csv")
+
+    canonical_csv_path = study_dir / "trials_summary.csv"
+    save_trials_summary_csv(trial_rows, datasets, canonical_csv_path)
+
+    export_best_trial(
+        rows=trial_rows,
+        datasets=datasets,
+        best_path=study_dir / "best_trial.json",
+        study_name=study_name,
+        run_id=run_id,
+    )
+
+    metadata["status"] = "completed"
+    metadata["finished_at_utc"] = datetime.now(UTC).isoformat()
+    metadata["n_trials_total_after_run"] = len(study.trials)
+    metadata["best_trial_number"] = study.best_trial.number
+    metadata["best_value"] = float(study.best_value)
+    metadata["artifacts"] = {
+        "legacy_trials_csv": str((results_root / "trials_log.csv").as_posix()),
+        "legacy_trials_csv_in_study_dir": str((study_dir / "trials_log.csv").as_posix()),
+        "canonical_trials_csv": str(canonical_csv_path.as_posix()),
+        "best_trial_json": str((study_dir / "best_trial.json").as_posix()),
+    }
+    write_study_metadata(metadata_path, metadata)
+    print(f"Study artifacts directory: {study_dir}")
 
 
 def run_search(
@@ -48,6 +104,23 @@ def run_search(
         The completed study object.
     """
     storage_url = f"sqlite:///{storage_path}"
+    results_root = Path(storage_path).parent
+    study_dir, run_id = resolve_study_dir(results_root, study_name, training_config)
+
+    started_at_utc = datetime.now(UTC).isoformat()
+    metadata_path = study_dir / "study_metadata.json"
+    dataset_metadata = collect_dataset_metadata(datasets, loaders)
+    metadata = build_study_metadata(
+        study_name=study_name,
+        run_id=run_id,
+        storage_path=storage_path,
+        datasets=datasets,
+        n_trials=n_trials,
+        training_config=training_config,
+        dataset_metadata=dataset_metadata,
+        started_at_utc=started_at_utc,
+    )
+    write_study_metadata(metadata_path, metadata)
 
     # Search-space-aware defaults for the new stage-wise architecture params.
     # Keep these configurable from notebook/YAML via training_config.
@@ -99,63 +172,15 @@ def run_search(
           f"mean_auc = {study.best_value:.4f}")
     print(f"Best params: {study.best_params}")
 
-    # --- Save trials log CSV ---
-    results_dir = Path(storage_path).parent
-    _save_trials_csv(study, datasets, results_dir / "trials_log.csv")
+    _save_artifacts_and_finalize_metadata(
+        study=study,
+        datasets=datasets,
+        results_root=results_root,
+        study_dir=study_dir,
+        study_name=study_name,
+        run_id=run_id,
+        metadata_path=metadata_path,
+        metadata=metadata,
+    )
 
     return study
-
-
-def _save_trials_csv(
-    study: optuna.Study,
-    datasets: list[str],
-    csv_path: Path,
-) -> None:
-    """Write a human-readable CSV of all completed trials."""
-    fieldnames = [
-        "trial_id",
-        "stage_blocks",
-        "base_channels",
-        "channel_growth",
-        "kernel_size",
-        "block_type",
-        "dropout_rate",
-    ]
-    for ds in datasets:
-        fieldnames.append(f"auc_{ds}")
-    fieldnames += ["mean_auc", "n_params", "duration_sec", "status"]
-
-    with open(csv_path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-
-        for trial in study.trials:
-            row = {"trial_id": trial.number, "status": trial.state.name}
-
-            # Assemble stage_blocks tuple from individual params
-            stage_blocks = (
-                trial.params.get("blocks_s0", ""),
-                trial.params.get("blocks_s1", ""),
-                trial.params.get("blocks_s2", ""),
-                # trial.params.get("blocks_s3", ""),
-            )
-            row["stage_blocks"] = str(stage_blocks)
-
-            # Other params
-            for p in [
-                "base_channels", "channel_growth",
-                "kernel_size", "block_type", "dropout_rate",
-            ]:
-                row[p] = trial.params.get(p, "")
-
-            # Per-dataset AUC
-            for ds in datasets:
-                row[f"auc_{ds}"] = trial.user_attrs.get(f"auc_{ds}", "")
-
-            row["mean_auc"] = trial.value if trial.value is not None else ""
-            row["n_params"] = trial.user_attrs.get("n_params", "")
-            row["duration_sec"] = trial.user_attrs.get("duration_sec", "")
-
-            writer.writerow(row)
-
-    print(f"Trials log saved to {csv_path}")

@@ -88,15 +88,26 @@ def get_loaders(
     train_ds = ds_cls(split="train", download=True, size=image_size, transform=train_tf)
     val_ds = ds_cls(split="val", download=True, size=image_size, transform=val_tf)
 
+    split_seed = 42
     result: dict[str, Any] = {
         "train": DataLoader(train_ds, shuffle=True, drop_last=True, batch_size=batch_size),
         "val": DataLoader(val_ds, shuffle=False, batch_size=batch_size*2),
         "spec": spec,
+        "split_meta": {
+            "dataset": dataset_name,
+            "train_size_total": len(train_ds),
+            "train_size_used": len(train_ds),
+            "val_size": len(val_ds),
+            "optuna_train_fraction": float(optuna_train_fraction),
+            "split_seed": split_seed,
+            "used_subset_for_optuna": False,
+        },
     }
 
     if include_test:
         test_ds = ds_cls(split="test", download=True, size=image_size, transform=val_tf)
         result["test"] = DataLoader(test_ds, shuffle=False, batch_size=batch_size*2)
+        result["split_meta"]["test_size"] = len(test_ds)
 
     if optuna_train_fraction > 0:
         labels = np.array([int(train_ds[i][1].squeeze()) for i in range(len(train_ds))])
@@ -105,12 +116,14 @@ def get_loaders(
             indices,
             train_size=optuna_train_fraction,
             stratify=labels,
-            random_state=42,
+            random_state=split_seed,
         )
         print(f"Optuna train subset size: {len(optuna_indices)}")
         optuna_subset = Subset(train_ds, optuna_indices)
         result["train"] = DataLoader(
             optuna_subset, shuffle=True, drop_last=True, batch_size=batch_size
         )
+        result["split_meta"]["train_size_used"] = len(optuna_indices)
+        result["split_meta"]["used_subset_for_optuna"] = True
 
     return result
