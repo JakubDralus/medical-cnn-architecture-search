@@ -82,7 +82,7 @@ def sample_architecture(trial: optuna.Trial) -> ArchitectureConfig:
 
     # number of blocks per stage
     stage_blocks = (
-        trial.suggest_int("blocks_s0", 1, 2),
+        trial.suggest_int("blocks_s0", 1, 3),
         trial.suggest_int("blocks_s1", 1, 3),
         trial.suggest_int("blocks_s2", 1, 3),
         # trial.suggest_int("blocks_s3", 1, 2),
@@ -171,7 +171,7 @@ class OptunaObjective:
             else:
                 loss_fn = nn.BCEWithLogitsLoss()
 
-            optimizer = torch.optim.Adam(
+            optimizer = torch.optim.AdamW(
                 model.parameters(), lr=lr, weight_decay=weight_decay
             )
             scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(

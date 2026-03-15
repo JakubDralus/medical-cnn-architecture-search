@@ -13,11 +13,26 @@ from .blocks import BLOCK_REGISTRY
 from .config import ArchitectureConfig
 
 
+def _make_divisible(v, divisor, min_value=None):
+    """
+    This function is taken from the original tf repo.
+    It ensures that all layers have a channel number that is divisible by 8
+    https://github.com/tensorflow/models/blob/master/research/slim/nets/mobilenet/mobilenet.py
+    """
+    if min_value is None:
+        min_value = divisor
+    new_v = max(min_value, int(v + divisor / 2) // divisor * divisor)
+    # Make sure that round down does not go down by more than 10%.
+    if new_v < 0.9 * v:
+        new_v += divisor
+    return new_v
+
+
 def build_custom_model(
     config: ArchitectureConfig,
     in_channels: int = 3,
     num_classes: int = 4,
-    max_channels: int = 512,
+    max_channels: int = 1024,
 ) -> nn.Module:
     """Build a custom CNN model from an ArchitectureConfig.
 
@@ -36,10 +51,10 @@ def build_custom_model(
     in_channels : int, optional
         Number of input channels (default: 3 for RGB or converted grayscale).
     num_classes : int, optional
-        Number of output classes (default: 4).
+        Number of output classes
     max_channels : int, optional
         Cap on the maximum number of channels per stage to prevent
-        parameter explosion (default: 512).
+        parameter explosion
 
     Returns
     -------
@@ -89,8 +104,8 @@ def build_custom_model(
     in_ch = config.base_channels
     for stage_idx, n_blocks in enumerate(config.stage_blocks):
         # Compute output channels for this stage
-        out_ch = int(config.base_channels * (config.channel_growth ** stage_idx))
-        out_ch = min(out_ch, max_channels)  # Cap to prevent explosion
+        raw_out = config.base_channels * (config.channel_growth ** stage_idx)
+        out_ch = min(_make_divisible(raw_out, divisor=8), max_channels)
 
         # First block: stride=2 for spatial downsampling
         layers.append(

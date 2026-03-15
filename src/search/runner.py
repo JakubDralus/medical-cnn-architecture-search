@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import optuna
-from optuna.pruners import MedianPruner
+from optuna.pruners import MedianPruner, PatientPruner
 from optuna.samplers import TPESampler
 
 from .metadata import (
@@ -126,17 +126,18 @@ def run_search(
     # Keep these configurable from notebook/YAML via training_config.
     n_datasets = max(1, len(datasets))
 
-    sampler_startup = training_config.get("sampler_startup_trials", 10)
+    sampler_startup = training_config.get("sampler_startup_trials", 12)
     sampler_ei_candidates = training_config.get("sampler_ei_candidates", 48)
 
-    pruner_startup = training_config.get("pruner_startup_trials", 10)
-    pruner_warmup_epochs = training_config.get("pruner_warmup_epochs", 2)
+    pruner_startup = training_config.get("pruner_startup_trials", 12)
+    pruner_warmup_epochs = training_config.get("pruner_warmup_epochs", 1)
     pruner_warmup_steps = max(1, int(pruner_warmup_epochs) * n_datasets)
     pruner = MedianPruner(
         n_startup_trials=pruner_startup,
         n_warmup_steps=pruner_warmup_steps,
         interval_steps=1,
     )
+    patient_pruner = PatientPruner(pruner, patience=1)
 
     study = optuna.create_study(
         study_name=study_name,
@@ -148,7 +149,7 @@ def run_search(
             n_ei_candidates=sampler_ei_candidates,
             multivariate=True,
         ),
-        pruner=pruner,
+        pruner=patient_pruner,
         load_if_exists=True,
     )
 
@@ -159,7 +160,7 @@ def run_search(
         "Optuna settings: "
         f"sampler_startup={sampler_startup}, "
         f"sampler_ei_candidates={sampler_ei_candidates}, "
-        "pruner=median, "
+        f"pruner={type(pruner).__name__}, "
         f"pruner_startup={pruner_startup}, "
         f"pruner_warmup_steps={pruner_warmup_steps}"
     )

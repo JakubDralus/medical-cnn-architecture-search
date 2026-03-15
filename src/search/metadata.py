@@ -67,11 +67,11 @@ def build_study_metadata(
         "optuna_config": {
             "sampler": "TPESampler",
             "sampler_seed": 42,
-            "sampler_startup_trials": training_config.get("sampler_startup_trials", 10),
-            "sampler_ei_candidates": training_config.get("sampler_ei_candidates", 48),
+            "sampler_startup_trials": training_config.get("sampler_startup_trials"),
+            "sampler_ei_candidates": training_config.get("sampler_ei_candidates"),
             "pruner": "MedianPruner",
-            "pruner_startup_trials": training_config.get("pruner_startup_trials", 10),
-            "pruner_warmup_epochs": training_config.get("pruner_warmup_epochs", 2),
+            "pruner_startup_trials": training_config.get("pruner_startup_trials"),
+            "pruner_warmup_epochs": training_config.get("pruner_warmup_epochs"),
         },
     }
 
