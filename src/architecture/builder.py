@@ -82,17 +82,14 @@ def build_custom_model(
             f"Unknown block_type '{config.block_type}'. "
             f"Available: {list(BLOCK_REGISTRY.keys())}"
         )
+
     BlockClass = BLOCK_REGISTRY[config.block_type]
 
     # --- 1. Stem Layer ---
     layers = []
     layers.append(
-        nn.Conv2d(
-            in_channels,
-            config.base_channels,
-            kernel_size=7,
-            stride=2,
-            padding=3,
+        nn.Conv2d(in_channels, config.base_channels,
+            kernel_size=7, stride=2, padding=3,
             bias=False,
         )
     )

@@ -17,6 +17,7 @@ from torch.utils.data import DataLoader, Subset
 from .registry import DATASET_REGISTRY, DatasetSpec
 from .transforms import get_train_transforms, get_val_transforms
 
+
 def _get_medmnist_class(spec: DatasetSpec) -> type:
     """Dynamically resolve a MedMNIST dataset class from its name."""
     cls = getattr(medmnist, spec.medmnist_class, None)

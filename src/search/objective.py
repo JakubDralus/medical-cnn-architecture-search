@@ -85,7 +85,6 @@ def sample_architecture(trial: optuna.Trial) -> ArchitectureConfig:
         trial.suggest_int("blocks_s0", 1, 3),
         trial.suggest_int("blocks_s1", 1, 3),
         trial.suggest_int("blocks_s2", 1, 3),
-        # trial.suggest_int("blocks_s3", 1, 2),
     )
     base_channels = trial.suggest_categorical("base_channels", [32, 48, 64])
     channel_growth = trial.suggest_categorical("channel_growth", [1.0, 1.5, 2.0])
