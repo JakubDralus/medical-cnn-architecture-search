@@ -25,9 +25,6 @@ class DatasetSpec:
     num_classes: int
     loss_type: str
 
-# ---------------------------------------------------------------------------
-# Registry – add new datasets here
-# ---------------------------------------------------------------------------
 
 DATASET_REGISTRY: dict[str, DatasetSpec] = {
     "octmnist": DatasetSpec(
@@ -45,5 +42,13 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
         in_channels=3,          # native RGB
         num_classes=9,
         loss_type="cross_entropy",
+    ),
+    "chestmnist": DatasetSpec(
+        name="chestmnist",
+        medmnist_class="ChestMNIST",
+        task_type="multi-label",
+        in_channels=1,          # grayscale chest X-rays
+        num_classes=14,
+        loss_type="bce_with_logits",
     ),
 }

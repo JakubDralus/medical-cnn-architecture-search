@@ -11,11 +11,94 @@ from typing import Any
 
 import medmnist
 import numpy as np
+import torch
 from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Subset
 
 from .registry import DATASET_REGISTRY, DatasetSpec
 from .transforms import get_train_transforms, get_val_transforms
+
+
+def _get_dataset_labels(dataset: Any, spec: DatasetSpec) -> np.ndarray:
+    """Return labels in a shape suitable for stratified split logic."""
+    if not hasattr(dataset, "labels"):
+        raise ValueError("Dataset does not expose 'labels'; cannot create stratified subset.")
+
+    labels = np.asarray(dataset.labels)
+    
+    if spec.task_type == "multi-label":
+        if labels.ndim == 1:
+            labels = labels.reshape(-1, 1)
+        return labels
+
+    return labels.squeeze()
+
+
+def _split_train_indices(
+    labels: np.ndarray,
+    spec: DatasetSpec,
+    train_fraction: float,
+    split_seed: int,
+) -> np.ndarray:
+    """Create stratified train indices for Optuna subset training.
+
+    Uses:
+    - ``train_test_split(..., stratify=...)`` for multi-class
+    - ``iterative_train_test_split`` for multi-label
+    """
+    if not (0.0 < train_fraction < 1.0):
+        raise ValueError(f"optuna_train_fraction must be in (0, 1), got {train_fraction}.")
+
+    indices = np.arange(len(labels), dtype=np.int64)
+
+    if spec.task_type == "multi-label":
+        from skmultilearn.model_selection import iterative_train_test_split
+
+        # Shuffle first for reproducibility with split_seed and to avoid order bias.
+        rng = np.random.default_rng(split_seed)
+        perm = rng.permutation(len(indices))
+        shuffled_indices = indices[perm]
+        shuffled_labels = labels[perm]
+
+        x_subset, _, _, _ = iterative_train_test_split(
+            shuffled_indices.reshape(-1, 1),
+            shuffled_labels,
+            test_size=1.0 - train_fraction,
+        )
+        return x_subset.reshape(-1).astype(np.int64)
+
+    split_indices, _ = train_test_split(
+        indices,
+        train_size=train_fraction,
+        stratify=labels,
+        random_state=split_seed,
+    )
+    return split_indices.astype(np.int64)
+
+
+def _compute_loss_weights(dataset: Any, spec: DatasetSpec) -> torch.Tensor | None:
+    """Compute class weights for CE or positive weights for BCE."""
+    if not hasattr(dataset, "labels"):
+        print("Warning: Dataset does not have 'labels' attribute, cannot compute loss weights.")
+        return None
+    
+    labels = dataset.labels
+    
+    if spec.loss_type == "cross_entropy":
+        labels = labels.squeeze()
+        class_counts = np.bincount(labels, minlength=spec.num_classes)
+        class_counts = np.maximum(class_counts, 1)  # avoid div by zero
+        total_samples = len(labels)
+        class_weights = total_samples / (spec.num_classes * class_counts)
+        return torch.tensor(class_weights, dtype=torch.float32)
+    else:  # BCE
+        if labels.ndim == 1:
+            labels = labels.reshape(-1, 1)
+        pos_counts = labels.sum(axis=0)
+        neg_counts = len(labels) - pos_counts
+        pos_counts = np.maximum(pos_counts, 1)  # avoid div by zero
+        pos_weights = neg_counts / pos_counts
+        return torch.tensor(pos_weights, dtype=torch.float32)
 
 
 def _get_medmnist_class(spec: DatasetSpec) -> type:
@@ -36,6 +119,7 @@ def get_loaders(
     augment: bool = True,
     include_test: bool = False,
     optuna_train_fraction: float = 0.0,
+    use_loss_weights: bool = False,
 ) -> dict[str, Any]:
     """Create DataLoaders for a registered MedMNIST dataset.
 
@@ -94,6 +178,7 @@ def get_loaders(
         "train": DataLoader(train_ds, shuffle=True, drop_last=True, batch_size=batch_size),
         "val": DataLoader(val_ds, shuffle=False, batch_size=batch_size*2),
         "spec": spec,
+        "loss_weights": _compute_loss_weights(train_ds, spec) if use_loss_weights else None,
         "split_meta": {
             "dataset": dataset_name,
             "train_size_total": len(train_ds),
@@ -111,13 +196,12 @@ def get_loaders(
         result["split_meta"]["test_size"] = len(test_ds)
 
     if optuna_train_fraction > 0:
-        labels = np.array([int(train_ds[i][1].squeeze()) for i in range(len(train_ds))])
-        indices = np.arange(len(train_ds))
-        optuna_indices, _ = train_test_split(
-            indices,
-            train_size=optuna_train_fraction,
-            stratify=labels,
-            random_state=split_seed,
+        labels = _get_dataset_labels(train_ds, spec)
+        optuna_indices = _split_train_indices(
+            labels=labels,
+            spec=spec,
+            train_fraction=optuna_train_fraction,
+            split_seed=split_seed,
         )
         print(f"Optuna train subset size: {len(optuna_indices)}")
         optuna_subset = Subset(train_ds, optuna_indices)

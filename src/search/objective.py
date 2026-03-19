@@ -46,8 +46,17 @@ def _compute_macro_auc(
     with torch.no_grad():
         for images, labels in loader:
             images = images.to(device)
-            labels = labels.squeeze()
             logits = model(images)
+
+            labels_np = labels.cpu().numpy()
+            if task_type == "multi-class":
+                # MedMNIST multiclass labels are typically [B, 1] -> [B].
+                if labels_np.ndim > 1:
+                    labels_np = np.squeeze(labels_np, axis=-1)
+            else:  # multi-label
+                # Keep 2-D shape [B, C] for per-class ROC-AUC.
+                if labels_np.ndim == 1:
+                    labels_np = labels_np[:, np.newaxis]
 
             if task_type == "multi-class":
                 probs = torch.softmax(logits, dim=1).cpu().numpy()
@@ -55,7 +64,7 @@ def _compute_macro_auc(
                 probs = torch.sigmoid(logits).cpu().numpy()
 
             all_probs.append(probs)
-            all_labels.append(labels.numpy())
+            all_labels.append(labels_np)
 
     all_probs = np.concatenate(all_probs, axis=0)
     all_labels = np.concatenate(all_labels, axis=0)
@@ -165,10 +174,15 @@ class OptunaObjective:
                 trial.set_user_attr("config", config.to_dict())
 
             # 4. Loss / optimizer / scheduler
+            use_weights = self.training_config.get("use_loss_weights", self.training_config.get("loss_weights"))
+            weight_tensor = None
+            if use_weights and self.loaders[ds_name].get("loss_weights") is not None:
+                weight_tensor = self.loaders[ds_name]["loss_weights"].to(self.device)
+
             if spec.loss_type == "cross_entropy":
-                loss_fn = nn.CrossEntropyLoss()
+                loss_fn = nn.CrossEntropyLoss(weight=weight_tensor)
             else:
-                loss_fn = nn.BCEWithLogitsLoss()
+                loss_fn = nn.BCEWithLogitsLoss(pos_weight=weight_tensor)
 
             optimizer = torch.optim.AdamW(
                 model.parameters(), lr=lr, weight_decay=weight_decay
@@ -184,7 +198,13 @@ class OptunaObjective:
                 model.train()
                 for images, labels in train_loader:
                     images = images.to(self.device)
-                    labels = labels.squeeze().long().to(self.device)
+
+                    if spec.loss_type == "cross_entropy":
+                        # MedMNIST multiclass labels come as [B, 1]; CE expects [B] long.
+                        labels = labels.squeeze(-1).long().to(self.device)
+                    else:
+                        # BCEWithLogitsLoss expects floating targets matching logits shape.
+                        labels = labels.float().to(self.device)
 
                     optimizer.zero_grad()
                     logits = model(images)
