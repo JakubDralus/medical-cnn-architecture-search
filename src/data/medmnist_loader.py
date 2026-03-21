@@ -162,7 +162,7 @@ def get_loaders(
         )
 
     spec = DATASET_REGISTRY[dataset_name]
-    ds_cls = _get_medmnist_class(spec)
+    DatasetClass: type = _get_medmnist_class(spec)
 
     # --- Transforms ---
     train_tf = get_train_transforms(image_size, spec.in_channels) if augment else \
@@ -170,8 +170,8 @@ def get_loaders(
     val_tf = get_val_transforms(image_size, spec.in_channels)
 
     # --- Datasets ---
-    train_ds = ds_cls(split="train", download=True, size=image_size, transform=train_tf)
-    val_ds = ds_cls(split="val", download=True, size=image_size, transform=val_tf)
+    train_ds = DatasetClass(split="train", download=True, size=image_size, transform=train_tf)
+    val_ds = DatasetClass(split="val", download=True, size=image_size, transform=val_tf)
 
     split_seed = 42
     result: dict[str, Any] = {
@@ -191,7 +191,7 @@ def get_loaders(
     }
 
     if include_test:
-        test_ds = ds_cls(split="test", download=True, size=image_size, transform=val_tf)
+        test_ds = DatasetClass(split="test", download=True, size=image_size, transform=val_tf)
         result["test"] = DataLoader(test_ds, shuffle=False, batch_size=batch_size*2)
         result["split_meta"]["test_size"] = len(test_ds)
 

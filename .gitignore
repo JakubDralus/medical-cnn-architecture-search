@@ -5,7 +5,7 @@ __pycache__
 *.pyc
 *.pkl
 .git
-.pth
+*.pth
 
 .ipynb_checkpoints
 
@@ -34,4 +34,5 @@ build/
 # custom
 /results
 /ai_docs
-/models
+notes*
+**/*models*
