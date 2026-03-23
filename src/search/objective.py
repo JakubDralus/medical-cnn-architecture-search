@@ -71,9 +71,7 @@ def _compute_macro_auc(
 
     try:
         if task_type == "multi-class":
-            auc = roc_auc_score(
-                all_labels, all_probs, multi_class="ovr", average="macro"
-            )
+            auc = roc_auc_score(all_labels, all_probs, multi_class="ovr", average="macro")
         else:  # multi-label
             auc = roc_auc_score(all_labels, all_probs, average="macro")
     except ValueError:
@@ -119,7 +117,7 @@ class OptunaObjective:
     datasets : list[str]
         Dataset names (keys in DATASET_REGISTRY) to evaluate on.
     loaders : dict[str, Any]
-        Pre-built DataLoaders: ``{ds_name: {"train": ..., "val": ..., "spec": ...}}``.
+        Pre-built DataLoaders: ``{ds_name: {"train": ..., "val": ..., "dataset": ...}}``.
     training_config : dict[str, Any]
         Training hyperparameters (learning_rate, search_epochs, etc.).
     device : torch.device
@@ -157,13 +155,13 @@ class OptunaObjective:
         ds_bar = tqdm(enumerate(self.datasets), total=len(self.datasets), 
                       desc=f"Trial {trial.number}", unit="ds", leave=False)
         for ds_idx, ds_name in ds_bar:
-            spec = DATASET_REGISTRY[ds_name]
+            dataset = DATASET_REGISTRY[ds_name]
             train_loader = self.loaders[ds_name]["train"]
             val_loader = self.loaders[ds_name]["val"]
 
             # 3. Build model
             model = build_custom_model(
-                config, in_channels=3, num_classes=spec.num_classes
+                config, in_channels=3, num_classes=dataset.num_classes
             )
             model = model.to(self.device)
             n_params = _count_parameters(model)
@@ -174,12 +172,12 @@ class OptunaObjective:
                 trial.set_user_attr("config", config.to_dict())
 
             # 4. Loss / optimizer / scheduler
-            use_weights = self.training_config.get("use_loss_weights", self.training_config.get("loss_weights"))
+            use_weights = dataset.use_loss_weights
             weight_tensor = None
             if use_weights and self.loaders[ds_name].get("loss_weights") is not None:
                 weight_tensor = self.loaders[ds_name]["loss_weights"].to(self.device)
 
-            if spec.loss_type == "cross_entropy":
+            if dataset.loss_type == "cross_entropy":
                 loss_fn = nn.CrossEntropyLoss(weight=weight_tensor)
             else:
                 loss_fn = nn.BCEWithLogitsLoss(pos_weight=weight_tensor)
@@ -199,7 +197,7 @@ class OptunaObjective:
                 for images, labels in train_loader:
                     images = images.to(self.device)
 
-                    if spec.loss_type == "cross_entropy":
+                    if dataset.loss_type == "cross_entropy":
                         # MedMNIST multiclass labels come as [B, 1]; CE expects [B] long.
                         labels = labels.squeeze(-1).long().to(self.device)
                     else:
@@ -215,7 +213,7 @@ class OptunaObjective:
                 scheduler.step()
 
                 # Prune inside epoch: evaluate and report after each epoch
-                epoch_auc = _compute_macro_auc(model, val_loader, spec.task_type, self.device)
+                epoch_auc = _compute_macro_auc(model, val_loader, dataset.task_type, self.device)
                 global_step = ds_idx * search_epochs + epoch
                 trial.report(epoch_auc, step=global_step)
                 epoch_bar.set_postfix(epoch=epoch + 1, auc=f"{epoch_auc:.4f}")

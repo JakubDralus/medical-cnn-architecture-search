@@ -16,6 +16,7 @@ class DatasetSpec:
         in_channels:    Native number of image channels (1 = grayscale, 3 = RGB).
         num_classes:    Number of target classes / labels.
         loss_type:      ``'cross_entropy'`` or ``'bce_with_logits'``.
+        use_loss_weights: Whether loss function should use loss weights for this dataset.
     """
 
     name: str
@@ -24,6 +25,7 @@ class DatasetSpec:
     in_channels: int
     num_classes: int
     loss_type: str
+    use_loss_weights: bool
 
 
 DATASET_REGISTRY: dict[str, DatasetSpec] = {
@@ -34,6 +36,7 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
         in_channels=1,          # grayscale → converted to RGB in transforms
         num_classes=4,
         loss_type="cross_entropy",
+        use_loss_weights=True,
     ),
     "pathmnist": DatasetSpec(
         name="pathmnist",
@@ -42,6 +45,7 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
         in_channels=3,          # native RGB
         num_classes=9,
         loss_type="cross_entropy",
+        use_loss_weights=False,
     ),
     "chestmnist": DatasetSpec(
         name="chestmnist",
@@ -50,5 +54,6 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
         in_channels=1,          # grayscale chest X-rays
         num_classes=14,
         loss_type="bce_with_logits",
+        use_loss_weights=True,
     ),
 }
