@@ -223,6 +223,7 @@ class OptunaObjective:
                     if torch.cuda.is_available():
                         torch.cuda.empty_cache()
                     
+                    auc_scores.append(epoch_auc)
                     trial.set_user_attr(f"auc_{ds_name}", epoch_auc)
                     trial.set_user_attr("duration_sec", round(time.time() - t_start, 1))
                     raise optuna.TrialPruned()

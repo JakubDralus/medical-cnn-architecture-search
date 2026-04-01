@@ -41,6 +41,7 @@ def create_medmnist_dataloaders(
     batch_size: int = 128,
     verbose: bool = True,
     with_weights: bool = False,
+    augumentations: list = None
 ) -> Dict[str, Any]:
     """Create MedMNIST datasets and loaders with standard ResNet-style preprocessing."""
     
@@ -55,9 +56,7 @@ def create_medmnist_dataloaders(
 
     train_transform = transforms.Compose([
         resize,
-        transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomRotation(10),
-        transforms.ColorJitter(brightness=0.1, contrast=0.1),
+        *(augumentations if augumentations else []),
         transforms.ToTensor(),
         gray_to_rgb if n_channels == 1 else transforms.Lambda(lambda x: x),
         normalize,

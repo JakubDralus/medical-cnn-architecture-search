@@ -116,6 +116,7 @@ def get_loaders(
     dataset_name: str,
     batch_size: int = 64,
     image_size: int = 224,
+    original_image_size: int = 128,
     augment: bool = True,
     include_test: bool = False,
     optuna_train_fraction: float = 0.0,
@@ -169,8 +170,8 @@ def get_loaders(
     val_tf = get_val_transforms(image_size, dataset.in_channels)
 
     # --- Datasets ---
-    train_ds = DatasetClass(split="train", download=True, size=image_size, transform=train_tf)
-    val_ds = DatasetClass(split="val", download=True, size=image_size, transform=val_tf)
+    train_ds = DatasetClass(split="train", download=True, size=original_image_size, transform=train_tf)
+    val_ds = DatasetClass(split="val", download=True, size=original_image_size, transform=val_tf)
 
     split_seed = 42
     result: dict[str, Any] = {
@@ -190,7 +191,7 @@ def get_loaders(
     }
 
     if include_test:
-        test_ds = DatasetClass(split="test", download=True, size=image_size, transform=val_tf)
+        test_ds = DatasetClass(split="test", download=True, size=original_image_size, transform=val_tf)
         result["test"] = DataLoader(test_ds, shuffle=False, batch_size=batch_size*2)
         result["split_meta"]["test_size"] = len(test_ds)
 
