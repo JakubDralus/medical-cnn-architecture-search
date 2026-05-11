@@ -2,7 +2,7 @@
 # results for ChestMNIST
 | Model                         | Test Label Accuracy | Test Subset Accuracy | Test Precision | Test Recall | Test F1 Score |   Test AUC |
 | ----------------------------- | ------------------: | -------------------: | -------------: | ----------: | ------------: | ---------: |
-| RestNet18_chest_aug.ipynb     |              0.9475 |               0.5298 |         0.3504 |      0.0764 |        0.1167 |     0.7984 |
+| ResNet18_chest_aug.ipynb     |              0.9475 |               0.5298 |         0.3504 |      0.0764 |        0.1167 |     0.7984 |
 | DenseNet121_chest_aug.ipynb   |              0.9473 |               0.5256 |         0.3708 |      0.0878 |        0.1298 | **0.8052** |
 | EfficientNet_chest.ipynb      |              0.9478 |               0.5315 |         0.3346 |      0.0447 |        0.0720 |     0.7878 |
 | RegNetY800MF_chest_aug.ipynb  |          **0.9480** |           **0.5319** |     **0.3725** |      0.0491 |        0.0815 |     0.7934 |
@@ -13,7 +13,7 @@
 
 | Model                  |   Accuracy |  Precision |     Recall |   F1 Score |        AUC |
 | ---------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
-| RestNet18_OCT_aug      |     0.8770 |     0.9080 |     0.8770 |     0.8806 |     0.9846 |
+| ResNet18_OCT_aug      |     0.8770 |     0.9080 |     0.8770 |     0.8806 |     0.9846 |
 | DenseNet121_OCT_aug    | **0.9460** | **0.9519** | **0.9460** | **0.9462** | **0.9953** |
 | EfficientNetB0_OCT_aug |     0.9220 |     0.9344 |     0.9220 |     0.9202 |     0.9901 |
 | RegNetY800MF_OCT_aug   |     0.9120 |     0.9260 |     0.9120 |     0.9118 |     0.9866 |
@@ -24,7 +24,7 @@
 
 | Model                         |   Accuracy |  Precision |     Recall |   F1 Score |        AUC |
 | ----------------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
-| RestNet18_path_aug.ipynb      | **0.9411** | **0.9245** | **0.9234** | **0.9236** | **0.9956** |
+| ResNet18_path_aug.ipynb      | **0.9411** | **0.9245** | **0.9234** | **0.9236** | **0.9956** |
 | DenseNet121_path_aug.ipynb    |     0.9382 |     0.9185 |     0.9210 |     0.9189 |     0.9878 |
 | EfficientNetB0_path_aug.ipynb |     0.9362 |     0.9187 |     0.9113 |     0.9102 |     0.9946 |
 | RegNetY800MF_path_aug.ipynb   |     0.9245 |     0.9225 |     0.9109 |     0.9085 |     0.9918 |
@@ -36,7 +36,7 @@ model,params,train_time
 
 ### chest:
 
-RestNet18 - 11,183,694 - 17m28s
+ResNet18 - 11,183,694 - 17m28s
 DenseNet121 - 6,968,206 - 47m16s
 EfficientNetB0 4,025,482 - 23m20s
 RegNetY800MF - 5,650,652 - 26m47s
@@ -46,7 +46,7 @@ my_model_spec 297,294 - 20m37
 
 ### oct:
 
-RestNet18 - 11,178,564 - 18m3s
+ResNet18 - 11,178,564 - 18m3s
 DenseNet121 - 6,957,956 - 56m40s
 EfficientNetB0 - 4,012,672 - 20m0s
 RegNetY800MF - 5,650,652 - 15m15s
@@ -56,7 +56,7 @@ my_model_spec 906,772 - 27m2s
 
 ### path:
 
-RestNet18 11,181,129 - 28m1s
+ResNet18 11,181,129 - 28m1s
 DenseNet121 6,963,081 - 53m10s
 EfficientNetB0 4,019,077 - 30m14s
 RegNetY800MF 5,654,577 - 33m31s
@@ -71,7 +71,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS |
 | -------------- | ----------: | ---------- | ---------: | --------: |
-| RestNet18      |  11,183,694 | 17m28s     |     0.1167 |      1.81 |
+| ResNet18      |  11,183,694 | 17m28s     |     0.1167 |      1.81 |
 | DenseNet121    |   6,968,206 | 47m16s     |     0.1298 |      2.83 |
 | EfficientNetB0 |   4,025,482 | 23m20s     |     0.0720 |      0.39 |
 | RegNetY800MF   |   5,650,652 | 26m47s     |     0.0815 |       0.4 |
@@ -81,7 +81,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS | Param Efficiency | FLOPS Efficiency |
 | :------------- | ----------: | :--------- | ---------: | --------: | ---------------: | ---------------: |
-| RestNet18      |    11183694 | 17m28s     |     0.1167 |      1.81 |           0.1043 |           0.0645 |
+| ResNet18      |    11183694 | 17m28s     |     0.1167 |      1.81 |           0.1043 |           0.0645 |
 | DenseNet121    |     6968206 | 47m16s     |     0.1298 |      2.83 |           0.1863 |           0.0459 |
 | EfficientNetB0 |     4025482 | 23m20s     |      0.072 |      0.39 |           0.1789 |           0.1846 |
 | RegNetY800MF   |     5650652 | 26m47s     |     0.0815 |       0.4 |           0.1442 |           0.2037 |
@@ -94,7 +94,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS |
 | -------------- | ----------: | ---------- | ---------: | --------: |
-| RestNet18      |  11,178,564 | 18m3s      |     0.8806 |      1.81 |
+| ResNet18      |  11,178,564 | 18m3s      |     0.8806 |      1.81 |
 | DenseNet121    |   6,957,956 | 56m40s     | **0.9462** |      2.83 |
 | EfficientNetB0 |   4,012,672 | 20m0s      |     0.9202 |      0.39 |
 | RegNetY800MF   |   5,650,652 | 15m15s     |     0.9118 |      0.40 |
@@ -104,7 +104,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS | Param Efficiency | FLOPS Efficiency |
 | :------------- | ----------: | :--------- | ---------: | --------: | ---------------: | ---------------: |
-| RestNet18      |  11,178,564 | 18m3s      |     0.8806 |      1.81 |           0.7878 |           0.4865 |
+| ResNet18      |  11,178,564 | 18m3s      |     0.8806 |      1.81 |           0.7878 |           0.4865 |
 | DenseNet121    |   6,957,956 | 56m40s     | **0.9462** |      2.83 |           1.3599 |           0.3343 |
 | EfficientNetB0 |   4,012,672 | 20m0s      |     0.9202 |      0.39 |           2.2932 |           2.3595 |
 | RegNetY800MF   |   5,650,652 | 15m15s     |     0.9118 |      0.40 |           1.6136 |           2.2795 |
@@ -117,7 +117,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |    Parameters | Train Time |   F1 Score |    GFLOPS |
 | -------------- | ------------: | ---------- | ---------: | --------: |
-| RestNet18      |    11,181,129 | 28m1s      | **0.9236** |      1.81 |
+| ResNet18      |    11,181,129 | 28m1s      | **0.9236** |      1.81 |
 | DenseNet121    |     6,963,081 | 53m10s     |     0.9189 |      2.83 |
 | EfficientNetB0 |     4,019,077 | 30m14s     |     0.9102 |      0.39 |
 | RegNetY800MF   |     5,654,577 | 33m31s     |     0.9085 |       0.4 |
@@ -127,7 +127,7 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |    Parameters | Train Time |   F1 Score |    GFLOPS | Param Efficiency | FLOPS Efficiency |
 | :------------- | ------------: | :--------- | ---------: | --------: | ---------------: | ---------------: |
-| RestNet18      |    11,181,129 | 28m1s      | **0.9236** |      1.81 |            0.826 |           0.5103 |
+| ResNet18      |    11,181,129 | 28m1s      | **0.9236** |      1.81 |            0.826 |           0.5103 |
 | DenseNet121    |     6,963,081 | 53m10s     |     0.9189 |      2.83 |           1.3197 |           0.3247 |
 | EfficientNetB0 |     4,019,077 | 30m14s     |     0.9102 |      0.39 |           2.2647 |           2.3338 |
 | RegNetY800MF   |     5,654,577 | 33m31s     |     0.9085 |      0.40 |           1.6067 |           2.2712 |
@@ -162,7 +162,7 @@ my_model_spec 1,324,881 - 25m36s
   236,8:       "Total parameters: 5,658,502\n",
   262,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-\model_search\SOTA_benchmarks\ChestMNIST\RestNet18_chest copy.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\ResNet18_chest copy.ipynb
   212,8:       "Total parameters: 11,183,694\n",
   238,14:     "print(f'Total parameters: {total_params:,}')\n",
 

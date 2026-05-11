@@ -14,7 +14,7 @@ my_model_OCT_aug_3_more_epoch.ipynb
 
 ---
 
-## RestNet18_OCT_aug.ipynb
+## ResNet18_OCT_aug.ipynb
 
 Test Accuracy:  0.8770 (87.70%)
 Test Precision: 0.9080
@@ -72,7 +72,7 @@ Test AUC:       0.9848
 
 | Model                  |   Accuracy |  Precision |     Recall |   F1 Score |        AUC |
 | ---------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
-| RestNet18_OCT_aug      |     0.8770 |     0.9080 |     0.8770 |     0.8806 |     0.9846 |
+| ResNet18_OCT_aug      |     0.8770 |     0.9080 |     0.8770 |     0.8806 |     0.9846 |
 | DenseNet121_OCT_aug    | **0.9460** | **0.9519** | **0.9460** | **0.9462** | **0.9953** |
 | EfficientNetB0_OCT_aug |     0.9220 |     0.9344 |     0.9220 |     0.9202 |     0.9901 |
 | RegNetY800MF_OCT_aug   |     0.9120 |     0.9260 |     0.9120 |     0.9118 |     0.9866 |
