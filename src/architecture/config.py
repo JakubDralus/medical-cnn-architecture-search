@@ -69,11 +69,35 @@ class ArchitectureConfig:
             json.dump(self.to_dict(), f, indent=2)
 
     @classmethod
+    def from_dict(cls, data: dict) -> ArchitectureConfig:
+        """Build a config from a plain dictionary.
+
+        Accepts either an explicit ``stage_blocks`` tuple or flattened keys
+        like ``blocks_s0``, ``blocks_s1``, and so on.
+        """
+        data = dict(data)
+
+        stage_blocks = data.pop("stage_blocks", None)
+        if stage_blocks is None:
+            stage_blocks = ()
+            for i in range(100):
+                n_blocks = data.pop(f"blocks_s{i}", 0)
+                if n_blocks == 0:
+                    break
+                stage_blocks = stage_blocks + (n_blocks,)
+        else:
+            stage_blocks = tuple(stage_blocks)
+
+        return cls(stage_blocks=stage_blocks, **data)
+
+
+    @classmethod
     def from_json(cls, path: str | Path) -> ArchitectureConfig:
         """Load config from a JSON file."""
         path = Path(path)
         with open(path, "r") as f:
             data = json.load(f)
+            data = data["best_trial"]["params"]
         
         # Extract stage_blocks from individual keys like "blocks_s0", "blocks_s1", ...
         stage_blocks = ()
