@@ -1,5 +1,5 @@
 
-# RestNet18_path_aug.ipynb
+# ResNet18_path_aug.ipynb
 
 Test Accuracy:  0.9411 (94.11%)
 Test Precision: 0.9245
@@ -57,7 +57,7 @@ Test AUC:       0.9927
 
 | Model                         |   Accuracy |  Precision |     Recall |   F1 Score |        AUC |
 | ----------------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
-| RestNet18_path_aug.ipynb      | **0.9411** | **0.9245** | **0.9234** | **0.9236** | **0.9956** |
+| ResNet18_path_aug.ipynb      | **0.9411** | **0.9245** | **0.9234** | **0.9236** | **0.9956** |
 | DenseNet121_path_aug.ipynb    |     0.9382 |     0.9185 |     0.9210 |     0.9189 |     0.9878 |
 | EfficientNetB0_path_aug.ipynb |     0.9362 |     0.9187 |     0.9113 |     0.9102 |     0.9946 |
 | RegNetY800MF_path_aug.ipynb   |     0.9245 |     0.9225 |     0.9109 |     0.9085 |     0.9918 |
