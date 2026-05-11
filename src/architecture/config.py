@@ -97,6 +97,7 @@ class ArchitectureConfig:
         path = Path(path)
         with open(path, "r") as f:
             data = json.load(f)
+            data = data["best_trial"]["params"]
         
         # Extract stage_blocks from individual keys like "blocks_s0", "blocks_s1", ...
         stage_blocks = ()

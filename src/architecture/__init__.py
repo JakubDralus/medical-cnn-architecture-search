@@ -1,4 +1,4 @@
-"""Architecture module: config, blocks, model builder, and pretrained references."""
+"""Architecture module: config, blocks, model builder"""
 
 from .blocks import (
     BLOCK_REGISTRY,
