@@ -139,72 +139,72 @@ my_model_spec 1,324,881 - 25m36s
 # regex for times: 
 `\d{1,2}(min|m)\s?\d{1,2}(s|sek)*[^"]*`
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\DenseNet121_chest_aug.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\DenseNet121_chest_aug.ipynb
   1,1: Total parameters: 6,968,206
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\EfficientNet_chest.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\EfficientNet_chest.ipynb
   269,8:       "Total parameters: 4,025,482\n",
   295,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\my_model_2_chest_aug.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\my_model_2_chest_aug.ipynb
   399,8:       "Total parameters: 1,051,448\n",
   427,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\my_model_chest_aug.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\my_model_chest_aug.ipynb
   443,8:       "Total parameters: 4,224,636\n",
   471,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\my_model_spec_chest_aug.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\my_model_spec_chest_aug.ipynb
   348,8:       "Total parameters: 297,294\n",
   377,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\RegNetY800MF_chest_aug.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\RegNetY800MF_chest_aug.ipynb
   236,8:       "Total parameters: 5,658,502\n",
   262,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\ChestMNIST\RestNet18_chest copy.ipynb
+\model_search\SOTA_benchmarks\ChestMNIST\RestNet18_chest copy.ipynb
   212,8:       "Total parameters: 11,183,694\n",
   238,14:     "print(f'Total parameters: {total_params:,}')\n",
 
 
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_2_OCT_aug.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_2_OCT_aug.ipynb
   349,8:       "Total parameters: 1,050,798\n",
   379,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_2.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_2.ipynb
   395,8:       "Total parameters: 4,222,066\n",
   424,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_3_more_epoch copy.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_3_more_epoch copy.ipynb
   397,8:       "Total parameters: 4,222,066\n",
   426,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_3_more_epoch.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug_3_more_epoch.ipynb
   397,8:       "Total parameters: 4,222,066\n",
   426,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_OCT_aug.ipynb
   394,8:       "Total parameters: 4,222,066\n",
   423,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_spec_OCT_aug_lower-lr.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_spec_OCT_aug_lower-lr.ipynb
   259,8:       "Total parameters: 906,772\n",
   289,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\OCTMNSIT\my_model_spec_OCT_aug.ipynb
+\model_search\SOTA_benchmarks\OCTMNSIT\my_model_spec_OCT_aug.ipynb
   289,8:       "Total parameters: 906,772\n",
   319,14:     "print(f'Total parameters: {total_params:,}')\n",
 
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\PathMNSIT\my_model_2_path_aug.ipynb
+\model_search\SOTA_benchmarks\PathMNSIT\my_model_2_path_aug.ipynb
   349,8:       "Total parameters: 1,051,123\n",
   378,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\PathMNSIT\my_model_path_aug.ipynb
+\model_search\SOTA_benchmarks\PathMNSIT\my_model_path_aug.ipynb
   393,8:       "Total parameters: 4,223,351\n",
   422,14:     "print(f'Total parameters: {total_params:,}')\n",
 
-C:\Users\kubad\Desktop\magisterka\research\model_search\SOTA_benchmarks\PathMNSIT\my_model_spec_path_aug.ipynb
+\model_search\SOTA_benchmarks\PathMNSIT\my_model_spec_path_aug.ipynb
   327,8:       "Total parameters: 1,324,881\n",
   356,14:     "print(f'Total parameters: {total_params:,}')\n",
