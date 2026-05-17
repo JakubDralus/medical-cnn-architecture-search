@@ -328,7 +328,7 @@ class ResCBAMBlock(nn.Module):
     spatial_kernel : int, optional
         Spatial attention kernel size (default: 7).
     """
-
+    
     def __init__(
         self,
         in_channels: int,
@@ -352,6 +352,9 @@ class ResCBAMBlock(nn.Module):
                 nn.BatchNorm2d(out_channels),
             )
         self.relu = nn.ReLU(inplace=True)
+        
+        # A dummy layer specifically for Grad-CAM
+        self.pre_relu_features = nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # Main branch
@@ -361,8 +364,12 @@ class ResCBAMBlock(nn.Module):
         main_out = self.spatial_attn(main_out)
         # Skip connection
         skip_out = self.skip(x) if self.isSkip else x
-        # Addition and final ReLU
+        # Addition
         out = main_out + skip_out
+        
+        # Store pre-ReLU features for Grad-CAM visualization
+        out = self.pre_relu_features(out)
+        
         out = self.relu(out)
         return out
 
