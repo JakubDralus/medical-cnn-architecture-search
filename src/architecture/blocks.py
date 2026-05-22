@@ -133,11 +133,15 @@ class ResidualBlock(nn.Module):
             )
 
         self.relu = nn.ReLU(inplace=True)
+        
+        # A dummy layer specifically for Grad-CAM
+        self.pre_relu_features = nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         main_out = self.main(x)
         skip_out = self.skip(x) if self.isSkip else x
         out = main_out + skip_out
+        out = self.pre_relu_features(out)
         out = self.relu(out)
         return out
 
@@ -219,6 +223,9 @@ class ResSEBlock(nn.Module):
                 nn.BatchNorm2d(out_channels),
             )
         self.relu = nn.ReLU(inplace=True)
+        
+        # A dummy layer specifically for Grad-CAM
+        self.pre_relu_features = nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # Main branch
@@ -229,6 +236,7 @@ class ResSEBlock(nn.Module):
         skip_out = self.skip(x) if self.isSkip else x
         # Addition and final ReLU
         out = main_out + skip_out
+        out = self.pre_relu_features(out)
         out = self.relu(out)
         return out
 
@@ -282,13 +290,7 @@ class SpatialAttention(nn.Module):
     def __init__(self, kernel_size: int = 7):
         super().__init__()
         padding = (kernel_size - 1) // 2
-        self.conv = nn.Conv2d(
-            2,
-            1,
-            kernel_size,
-            padding=padding,
-            bias=False,
-        )
+        self.conv = nn.Conv2d(2, 1, kernel_size, padding=padding, bias=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # Channel: max and mean pooling
@@ -369,7 +371,6 @@ class ResCBAMBlock(nn.Module):
         
         # Store pre-ReLU features for Grad-CAM visualization
         out = self.pre_relu_features(out)
-        
         out = self.relu(out)
         return out
 
