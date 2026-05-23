@@ -35,5 +35,6 @@ build/
 /results
 /ai_docs
 notes*
-**/*models*
+**/*models/
+!SOTA_benchmarks/models_structure.ipynb
 **/*latex*
