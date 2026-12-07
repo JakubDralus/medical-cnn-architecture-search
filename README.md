@@ -80,10 +80,10 @@ The benchmark notebooks evaluate custom architectures against standard computer-
 
 These compact models are substantially smaller than the reference networks in the benchmark suite, while remaining competitive on several task metrics. Full metric tables are available in:
 
-- `SOTA_benchmarks/summary_all.md`
-- `SOTA_benchmarks/ChestMNIST/summary_chest.md`
-- `SOTA_benchmarks/OCTMNIST/summary_OCT.md`
-- `SOTA_benchmarks/PathMNIST/summary_path.md`
+- [`SOTA_benchmarks/summary_all.md`](SOTA_benchmarks/summary_all.md)
+- [`SOTA_benchmarks/ChestMNIST/summary_chest.md`](SOTA_benchmarks/ChestMNIST/summary_chest.md)
+- [`SOTA_benchmarks/OCTMNIST/summary_OCT.md`](SOTA_benchmarks/OCTMNIST/summary_OCT.md)
+- [`SOTA_benchmarks/PathMNIST/summary_path.md`](SOTA_benchmarks/PathMNIST/summary_path.md)
 
 ## Getting Started
 
