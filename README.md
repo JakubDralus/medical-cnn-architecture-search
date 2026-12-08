@@ -2,7 +2,7 @@
 
 An experimental deep learning project for designing compact convolutional neural networks for medical image classification. The repository combines reusable PyTorch architecture components, MedMNIST data-loading utilities, Optuna-based neural architecture search, and benchmark notebooks against common reference models.
 
-The goal is to explore how much performance can be retained while reducing model size and compute cost - a practical concern for medical imaging workflows where inference speed, memory, and deployability matter.
+The project asks whether one compact CNN design can work across chest X-rays, retinal OCT, and histology images. It compares test performance, parameter count, and compute cost against standard vision baselines.
 
 ## Highlights
 
@@ -11,6 +11,17 @@ The goal is to explore how much performance can be retained while reducing model
 - **Dataset-aware loading pipeline** for OCTMNIST, PathMNIST, and ChestMNIST, including multi-class and multi-label loss handling.
 - **Benchmark notebooks** comparing custom models against ResNet18, DenseNet121, EfficientNet-B0, and RegNetY-800MF.
 - **Efficiency analysis** covering parameters, training time, GFLOPs, and task-level metrics.
+
+## How the General-Purpose CNN Is Selected
+
+![Optuna samples a CNN design, trains it independently on ChestMNIST, OCTMNIST, and PathMNIST, then ranks it by mean validation macro-AUC.](docs/images/DIAGRAM_MGR_3ds_final2.png)
+
+*The diagram shows the three-dataset experiment: 50 trials, three epochs per dataset per trial, and 10% of each training split.*
+[The search notebook](model_search.ipynb) orchestrates the flow seen in the above diagram.
+
+1. **Sample** Optuna sampler chooses the meta parameters from the search space.
+2. **Train separately on each dataset.** The same design is instantiated from scratch for ChestMNIST, OCTMNIST, and PathMNIST. Each model has its own weights and a classifier sized for its dataset.
+3. **Select by validation performance.** Optuna ranks completed trials by the average of the three validation macro-AUC scores. The winning design is exported as `best_trial.json`. Test splits are held out of the search and used for final evaluation.
 
 ## Project Structure
 
@@ -31,6 +42,7 @@ The goal is to explore how much performance can be retained while reducing model
 |       |-- reporting.py     # CSV/JSON trial summaries
 |       `-- metadata.py      # Reproducible study metadata
 |-- SOTA_benchmarks/         # Reference-model notebooks and summaries
+|-- docs/images/              # Architecture-search workflow diagram
 |-- scripts/                 # Exploratory notebooks
 |-- model_search.ipynb       # Architecture-search workflow
 |-- model_train.ipynb        # Final model training workflow
@@ -106,6 +118,8 @@ pip install torch torchvision medmnist optuna scikit-learn scikit-multilearn tqd
 If you are using CUDA, install the PyTorch build that matches your system from the official PyTorch instructions.
 
 ### 3. Run a small architecture search
+
+Run this two-dataset example from the repository root. To train and evaluate the winning design on OCTMNIST, open [the training notebook](model_train.ipynb) from the repository root and set `training_cfg["study_name"]` to `medical_cnn_search`.
 
 ```python
 from pathlib import Path
@@ -191,10 +205,21 @@ model = build_custom_model(config, in_channels=3, num_classes=4)
 print(model)
 ```
 
-## Notebooks
+## Benchmark Examples
 
-- `model_search.ipynb` - architecture-search workflow.
-- `model_train.ipynb` - final custom-model training workflow.
-- `SOTA_benchmarks/` - reference-model experiments, Grad-CAM exploration, FLOPs analysis, and dataset-specific summaries.
-- `scripts/datasets_EDA.ipynb` - exploratory data analysis.
+The checked-in examples are Jupyter notebooks. OCTMNIST has the broadest coverage and is the best starting point for comparing the cross-dataset design with a dataset-specific design and standard baselines.
+
+| Dataset | Custom CNN examples | Reference model examples |
+| --- | --- | --- |
+| OCTMNIST | [Cross-dataset CNN](SOTA_benchmarks/OCTMNIST/my_model_OCT_aug.ipynb), [OCT-specific CNN](SOTA_benchmarks/OCTMNIST/my_model_spec_OCT_aug.ipynb) | [ResNet18](SOTA_benchmarks/OCTMNIST/ResNet18_OCT_aug.ipynb), [DenseNet121](SOTA_benchmarks/OCTMNIST/DenseNet121_OCT_aug.ipynb), [EfficientNet-B0](SOTA_benchmarks/OCTMNIST/EfficientNetB0_OCT_aug.ipynb), [RegNetY-800MF](SOTA_benchmarks/OCTMNIST/RegNetY800MF_OCT_aug.ipynb) |
+| ChestMNIST | — | [RegNetY-800MF](SOTA_benchmarks/ChestMNIST/RegNetY800MF_chest_aug.ipynb) |
+| PathMNIST | — | [RegNetY-800MF](SOTA_benchmarks/PathMNIST/RegNetY800MF_path_aug.ipynb) |
+
+Run each example with its dataset folder as the notebook's working directory so it can resolve the shared benchmark utilities. Run the training cells before the cells that reload the saved weights. The [full benchmark summary](SOTA_benchmarks/summary_all.md) includes runs beyond these examples.
+
+## Other Notebooks
+
+- [Architecture search](model_search.ipynb) and [final training](model_train.ipynb)
+- [Dataset exploration](scripts/datasets_EDA.ipynb)
+- [FLOPs analysis](SOTA_benchmarks/getting_FLOPS.ipynb) and [Grad-CAM visualizations](SOTA_benchmarks/getting_GradCAM.ipynb), which reference artifacts from prior runs
 
