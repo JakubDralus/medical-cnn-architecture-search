@@ -4,16 +4,6 @@ An experimental deep learning project for designing compact convolutional neural
 
 The project asks whether one compact CNN design can work across chest X-rays, retinal OCT, and histology images. It compares test performance, parameter count, and compute cost against standard vision baselines.
 
-## How the General-Purpose CNN Is Selected
-
-![Optuna samples a CNN design, trains it independently on ChestMNIST, OCTMNIST, and PathMNIST, then ranks it by mean validation macro-AUC.](docs/images/DIAGRAM_MGR_3ds_final2.png)
-
-*The diagram shows the three-dataset experiment: 50 trials, three epochs per dataset per trial, and 10% of each training split. The quickstart below uses a different, smaller search.*
-
-1. **Sample a design.** [The search notebook](model_search.ipynb) uses Optuna to choose the depth, width, block type, and other architecture settings for each trial.
-2. **Train separately on each dataset.** The same design is instantiated from scratch for ChestMNIST, OCTMNIST, and PathMNIST. Each model has its own weights and a classifier sized for its dataset.
-3. **Select by validation performance.** Optuna ranks completed trials by the average of the three validation macro-AUC scores. The winning design is exported as `best_trial.json`. Test splits are held out of the search and used for final evaluation.
-
 ## Highlights
 
 - **Custom CNN search space** with plain, residual, Squeeze-and-Excitation, and CBAM attention blocks.
@@ -21,6 +11,17 @@ The project asks whether one compact CNN design can work across chest X-rays, re
 - **Dataset-aware loading pipeline** for OCTMNIST, PathMNIST, and ChestMNIST, including multi-class and multi-label loss handling.
 - **Benchmark notebooks** comparing custom models against ResNet18, DenseNet121, EfficientNet-B0, and RegNetY-800MF.
 - **Efficiency analysis** covering parameters, training time, GFLOPs, and task-level metrics.
+
+## How the General-Purpose CNN Is Selected
+
+![Optuna samples a CNN design, trains it independently on ChestMNIST, OCTMNIST, and PathMNIST, then ranks it by mean validation macro-AUC.](docs/images/DIAGRAM_MGR_3ds_final2.png)
+
+*The diagram shows the three-dataset experiment: 50 trials, three epochs per dataset per trial, and 10% of each training split.*
+[The search notebook](model_search.ipynb) orchestrates the flow seen in the above diagram.
+
+1. **Sample** Optuna sampler chooses the meta parameters from the search space.
+2. **Train separately on each dataset.** The same design is instantiated from scratch for ChestMNIST, OCTMNIST, and PathMNIST. Each model has its own weights and a classifier sized for its dataset.
+3. **Select by validation performance.** Optuna ranks completed trials by the average of the three validation macro-AUC scores. The winning design is exported as `best_trial.json`. Test splits are held out of the search and used for final evaluation.
 
 ## Project Structure
 
