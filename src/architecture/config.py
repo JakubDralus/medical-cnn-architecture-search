@@ -19,7 +19,7 @@ class ArchitectureConfig:
     Attributes
     ----------
     stage_blocks : tuple[int, ...]
-        Number of blocks in each of the 4 fixed stages.
+        Number of blocks in each of the stages.
         The first block of every stage uses stride=2 (downsampling); the rest use stride=1.
     base_channels : int
         Number of channels in the first stage. Options: 32, 48, 64.

@@ -38,3 +38,5 @@ notes*
 **/*models/
 !SOTA_benchmarks/models_structure.ipynb
 **/*latex*
+*.tex
+/images/

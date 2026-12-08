@@ -124,9 +124,9 @@ class ResidualBlock(nn.Module):
 
         self.main = PlainBlock(in_channels, out_channels, kernel_size, stride, final_relu=False)
 
-        # Skip connection: if channels or stride differ, use 1×1 conv
-        self.isSkip = in_channels != out_channels or stride > 1
-        if self.isSkip:
+        # if channels or stride differ, use 1×1 conv for skip connection
+        self.isDownsample = in_channels != out_channels or stride > 1
+        if self.isDownsample:
             self.skip = nn.Sequential(
                 nn.Conv2d(in_channels, out_channels, 1, stride=stride, bias=False),
                 nn.BatchNorm2d(out_channels),
@@ -139,7 +139,7 @@ class ResidualBlock(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         main_out = self.main(x)
-        skip_out = self.skip(x) if self.isSkip else x
+        skip_out = self.skip(x) if self.isDownsample else x
         out = main_out + skip_out
         out = self.pre_relu_features(out)
         out = self.relu(out)
@@ -215,9 +215,9 @@ class ResSEBlock(nn.Module):
         self.main = PlainBlock(in_channels, out_channels, kernel_size, stride, final_relu=False)
         self.se = SqueezeExcitation(out_channels, reduction)
 
-        # Skip connection: 1×1 conv if dimensions or stride differ
-        self.isSkip = in_channels != out_channels or stride > 1
-        if self.isSkip:
+        # if channels or stride differ, use 1×1 conv for skip connection
+        self.isDownsample = in_channels != out_channels or stride > 1
+        if self.isDownsample:
             self.skip = nn.Sequential(
                 nn.Conv2d(in_channels, out_channels, 1, stride=stride, bias=False),
                 nn.BatchNorm2d(out_channels),
@@ -233,7 +233,7 @@ class ResSEBlock(nn.Module):
         # Apply SE before skip connection
         main_out = self.se(main_out)
         # Skip connection
-        skip_out = self.skip(x) if self.isSkip else x
+        skip_out = self.skip(x) if self.isDownsample else x
         # Addition and final ReLU
         out = main_out + skip_out
         out = self.pre_relu_features(out)
@@ -346,9 +346,9 @@ class ResCBAMBlock(nn.Module):
         self.channel_attn = ChannelAttention(out_channels, reduction)
         self.spatial_attn = SpatialAttention(spatial_kernel)
 
-        # Skip connection: 1×1 conv if dimensions or stride differ
-        self.isSkip = in_channels != out_channels or stride > 1
-        if self.isSkip:
+        # if channels or stride differ, use 1×1 conv for skip connection
+        self.isDownsample = in_channels != out_channels or stride > 1
+        if self.isDownsample:
             self.skip = nn.Sequential(
                 nn.Conv2d(in_channels, out_channels, 1, stride=stride, bias=False),
                 nn.BatchNorm2d(out_channels),
@@ -365,7 +365,7 @@ class ResCBAMBlock(nn.Module):
         main_out = self.channel_attn(main_out)
         main_out = self.spatial_attn(main_out)
         # Skip connection
-        skip_out = self.skip(x) if self.isSkip else x
+        skip_out = self.skip(x) if self.isDownsample else x
         # Addition
         out = main_out + skip_out
         

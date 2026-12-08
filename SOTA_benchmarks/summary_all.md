@@ -31,6 +31,7 @@
 | my_model_2_path_aug.ipynb     |     0.9347 |     0.9122 |     0.9107 |     0.9087 |     0.9926 |
 | my_model_spec_path_aug.ipynb  |     0.9323 |     0.9130 |     0.9129 |     0.9125 |     0.9927 |
 
+
 # metadata comparison
 model,params,train_time
 
@@ -71,23 +72,23 @@ my_model_spec 1,324,881 - 25m36s
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS |
 | -------------- | ----------: | ---------- | ---------: | --------: |
-| ResNet18       |  11,183,694 | 17m28s     |     0.1167 |      1.81 |
+| ResNet18       |  11,183,694 | **17m28s** |     0.1167 |      1.81 |
 | DenseNet121    |   6,968,206 | 47m16s     |     0.1298 |      2.83 |
 | EfficientNetB0 |   4,025,482 | 23m20s     |     0.0720 |      0.39 |
 | RegNetY800MF   |   5,650,652 | 26m47s     |     0.0815 |       0.4 |
 | my_model       |   4,224,636 | 22m57s     |          - |         - |
 | my_model_2     |   1,051,448 | 21m53s     | **0.1378** |     0.176 |
-| my_model_spec  | **297,294** | **20m37s** |     0.1304 | **0.038** |
+| my_model_spec  | **297,294** | 20m37s     |     0.1304 | **0.038** |
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS | Param Efficiency | FLOPS Efficiency |
 | :------------- | ----------: | :--------- | ---------: | --------: | ---------------: | ---------------: |
-| ResNet18       |    11183694 | 17m28s     |     0.1167 |      1.81 |           0.1043 |           0.0645 |
+| ResNet18       |    11183694 | **17m28s** |     0.1167 |      1.81 |           0.1043 |           0.0645 |
 | DenseNet121    |     6968206 | 47m16s     |     0.1298 |      2.83 |           0.1863 |           0.0459 |
 | EfficientNetB0 |     4025482 | 23m20s     |      0.072 |      0.39 |           0.1789 |           0.1846 |
 | RegNetY800MF   |     5650652 | 26m47s     |     0.0815 |       0.4 |           0.1442 |           0.2037 |
 | my_model       |     4224636 | 22m57s     |        nan |       nan |              nan |              nan |
 | my_model_2     |   1,051,448 | 21m53s     | **0.1378** |     0.176 |           1.3106 |            0.783 |
-| my_model_spec  | **297,294** | **20m37s** |     0.1304 | **0.038** |       **4.3862** |       **3.4316** |
+| my_model_spec  | **297,294** | 20m37s     |     0.1304 | **0.038** |       **4.3862** |       **3.4316** |
  
 
 ## OCTMNIST Metadata
@@ -97,20 +98,20 @@ my_model_spec 1,324,881 - 25m36s
 | ResNet18       |  11,178,564 | 18m3s      |     0.8806 |      1.81 |
 | DenseNet121    |   6,957,956 | 56m40s     | **0.9462** |      2.83 |
 | EfficientNetB0 |   4,012,672 | 20m0s      |     0.9202 |      0.39 |
-| RegNetY800MF   |   5,650,652 | 15m15s     |     0.9118 |      0.40 |
+| RegNetY800MF   |   5,650,652 | **15m15s** |     0.9118 |      0.40 |
 | my_model       |   4,222,066 | 28m8s      |          - |         - |
 | my_model_2     |   1,050,798 | 27m43s     |     0.8938 |    0.1762 |
-| my_model_spec  | **906,772** | **27m2s**  |     0.8747 | **0.079** |
+| my_model_spec  | **906,772** | 27m2s      |     0.8747 | **0.079** |
 
 | Model          |  Parameters | Train Time |   F1 Score |    GFLOPS | Param Efficiency | FLOPS Efficiency |
 | :------------- | ----------: | :--------- | ---------: | --------: | ---------------: | ---------------: |
 | ResNet18       |  11,178,564 | 18m3s      |     0.8806 |      1.81 |           0.7878 |           0.4865 |
 | DenseNet121    |   6,957,956 | 56m40s     | **0.9462** |      2.83 |           1.3599 |           0.3343 |
 | EfficientNetB0 |   4,012,672 | 20m0s      |     0.9202 |      0.39 |           2.2932 |           2.3595 |
-| RegNetY800MF   |   5,650,652 | 15m15s     |     0.9118 |      0.40 |           1.6136 |           2.2795 |
+| RegNetY800MF   |   5,650,652 | **15m15s** |     0.9118 |      0.40 |           1.6136 |           2.2795 |
 | my_model       |   4,222,066 | 28m8s      |          - |         - |              nan |              nan |
 | my_model_2     |   1,050,798 | 27m43s     |     0.8938 |    0.1762 |           8.5059 |           5.0726 |
-| my_model_spec  | **906,772** | **27m2s**  |     0.8747 | **0.079** |       **9.6463** |      **11.0722** |
+| my_model_spec  | **906,772** | 27m2s      |     0.8747 | **0.079** |       **9.6463** |      **11.0722** |
 
 
 ## PathMNIST Metadata
@@ -175,6 +176,33 @@ my_model_spec 1,324,881 - 25m36s
 | ------------------- | -----------: | ----------: | ----------: | -------------: | ---------: |
 | Smallest possible   |    (1, 1, 1) |           3 |           3 |            1.0 |     63,844 |
 | Biggest possible    |    (3, 3, 3) |           9 |           5 |            2.0 | 11,973,430 |
+
+
+
+# Augumentacje
+
+## Chest
+augumentations = [
+    transforms.RandomRotation(degrees=8, interpolation=transforms.InterpolationMode.BILINEAR),
+    transforms.ColorJitter(brightness=0.5, contrast=0.5),
+    transforms.RandomAdjustSharpness(sharpness_factor=2, p=0.5),
+]
+
+## OCT
+augumentations = [
+    transforms.RandomHorizontalFlip(p=0.5),
+    transforms.RandomRotation(degrees=7),
+    transforms.ColorJitter(brightness=0.1, contrast=0.1),
+    transforms.RandomAdjustSharpness(sharpness_factor=2, p=0.5),
+]
+
+## Path
+augumentations = [
+    transforms.RandomHorizontalFlip(p=0.5),
+    transforms.RandomRotation(degrees=90),
+    transforms.ColorJitter(brightness=0.1, contrast=0.1),
+    transforms.RandomVerticalFlip(p=0.5),
+]
 
 
 

@@ -105,10 +105,15 @@ def build_custom_model(
         out_ch = min(_make_divisible(raw_out, divisor=8), max_channels)
 
         # First block: stride=2 for spatial downsampling
+        # if stage_idx == 0:
+        #     stride = 1
+        # else:
+        #     stride = 2
+        
         layers.append(
             BlockClass(in_ch, out_ch, kernel_size=config.kernel_size, stride=2)
         )
-        # Remaining blocks in this stage: stride=1 (same spatial resolution)
+        
         for _ in range(n_blocks - 1):
             layers.append(
                 BlockClass(out_ch, out_ch, kernel_size=config.kernel_size, stride=1)
